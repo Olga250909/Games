@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Магия Роз — интерактивный конструктор букета" />
+  <title>Магия Роз — Конструктор букета</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-bg" aria-hidden="true"></div>
+
+  <main class="app" id="app">
+    <!-- Экран игры -->
+    <section class="screen screen--game" id="screenGame" aria-labelledby="brandTitle">
+      <header class="header">
+        <h1 class="brand" id="brandTitle">Магия Роз</h1>
+        <p class="tagline">собери букет как флорист</p>
+      </header>
+
+      <!-- Главное фото: готовые букеты, состав и выбор / замена -->
+      <section class="hero" aria-labelledby="heroTitle">
+        <figure class="hero__figure">
+          <img
+            class="hero__img"
+            id="heroBouquetImg"
+            src="assets/ref-bouquet-roses.png"
+            width="1200"
+            height="800"
+            alt="Выбранный букет"
+            decoding="async"
+          />
+          <figcaption class="hero__caption">
+            <h2 class="hero__title" id="heroTitle">Коллекция букетов</h2>
+            <ul class="hero__desc" id="heroBouquetDesc" aria-live="polite"></ul>
+          </figcaption>
+        </figure>
+        <div class="hero__picker" role="group" aria-label="Выбор букета на главном фото">
+          <span class="hero__picker-label">Выбрать букет</span>
+          <div class="hero__presets" id="heroPresets"></div>
+        </div>
+        <button type="button" class="btn btn-soft btn-hero-apply" id="btnApplyHero">
+          Перенести этот состав в конструктор ниже
+        </button>
+      </section>
+
+      <div class="layout">
+        <!-- Визуальная композиция букета -->
+        <div class="stage-wrap" id="stageWrap">
+          <div class="stage-ref" id="stageRef" aria-hidden="true"></div>
+          <div class="stage-glow" aria-hidden="true"></div>
+          <div class="stage" id="bouquetStage" role="img" aria-label="Превью букета">
+            <svg class="bouquet-svg" viewBox="0 0 320 420" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <defs>
+                <filter id="softShadow" x="-20%" y="-20%" width="140%" height="140%">
+                  <feDropShadow dx="0" dy="12" stdDeviation="14" flood-color="#2d1f28" flood-opacity="0.12"/>
+                </filter>
+                <linearGradient id="stemGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#5a7a5a"/>
+                  <stop offset="100%" stop-color="#8fb88f"/>
+                </linearGradient>
+                <filter id="petalDepth" x="-35%" y="-35%" width="170%" height="170%">
+                  <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="7" result="petalNoise"/>
+                  <feDisplacementMap in="SourceGraphic" in2="petalNoise" scale="0.55" xChannelSelector="R" yChannelSelector="G" result="petalWarp"/>
+                  <feDropShadow in="petalWarp" dx="0" dy="1.1" stdDeviation="1.05" flood-color="#2a1e28" flood-opacity="0.2"/>
+                  <feBlend in="petalWarp" in2="SourceGraphic" mode="normal"/>
+                </filter>
+              </defs>
+              <!-- Упаковка (низ) -->
+              <g id="layerWrap" class="layer layer-wrap" filter="url(#softShadow)"></g>
+              <!-- Стебли -->
+              <g id="layerStems" class="layer layer-stems"></g>
+              <!-- Декор -->
+              <g id="layerDecor" class="layer layer-decor"></g>
+              <!-- Доп. цветы -->
+              <g id="layerSecondary" class="layer layer-secondary"></g>
+              <!-- Основные цветы -->
+              <g id="layerPrimary" class="layer layer-primary"></g>
+              <!-- Лента -->
+              <g id="layerRibbon" class="layer layer-ribbon"></g>
+            </svg>
+          </div>
+
+          <!-- Сборка по шагам — внутри окна конструктора (под превью) -->
+          <section class="assembly assembly--in-stage" id="assemblyTrack" aria-labelledby="assemblyHeading">
+            <div class="assembly__head">
+              <h3 class="assembly__heading" id="assemblyHeading">Сборка по шагам</h3>
+              <p class="assembly__sub">
+                Что уже в букете — обновляется сразу после выбора справа.
+              </p>
+            </div>
+            <div class="assembly__grid" id="assemblySteps" role="list" aria-live="polite"></div>
+          </section>
+        </div>
+
+        <!-- Панель шагов и выбора -->
+        <aside class="panel">
+          <div class="progress-block">
+            <div class="progress-top">
+              <span class="progress-step" id="progressStep">Шаг 1 из 6</span>
+              <span class="progress-pct" id="progressPct">0%</span>
+            </div>
+            <div class="progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressBar">
+              <div class="progress-bar-fill" id="progressBarFill"></div>
+            </div>
+          </div>
+
+          <h2 class="step-title" id="stepTitle">Основные цветы</h2>
+          <p class="step-hint" id="stepHint">Сорт, количество и оттенок — сразу видно, как меняется букет.</p>
+
+          <!-- Количество и оттенок на отдельных шагах (рендер из script.js) -->
+          <div class="step-controls" id="stepControls" hidden></div>
+
+          <div class="options" id="optionsGrid" role="group" aria-labelledby="stepTitle"></div>
+
+          <div class="actions-row">
+            <button type="button" class="btn btn-ghost" id="btnAuto">Собрать за меня</button>
+            <button type="button" class="btn btn-ghost" id="btnClear">Очистить</button>
+          </div>
+
+          <nav class="step-nav">
+            <button type="button" class="btn btn-soft" id="btnPrev" disabled>Назад</button>
+            <button type="button" class="btn btn-primary" id="btnNext">Далее</button>
+          </nav>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Финальный экран -->
+    <section class="screen screen--final hidden" id="screenFinal" aria-labelledby="finalTitle" hidden>
+      <div class="final-inner">
+        <h2 class="final-brand">Магия Роз</h2>
+        <h3 class="final-title" id="finalTitle">Ваш букет готов</h3>
+        <div class="final-stage-wrap">
+          <div class="final-glow" aria-hidden="true"></div>
+          <div class="stage stage--large" id="finalBouquetStage" role="img" aria-label="Готовый букет"></div>
+        </div>
+        <div class="final-summary">
+          <h4 class="summary-heading">Состав букета</h4>
+          <ul class="summary-list" id="summaryList"></ul>
+        </div>
+        <div class="final-meta">
+          <span class="price-label">ориентировочно</span>
+          <span class="price-value" id="finalPrice">—</span>
+        </div>
+        <div class="final-actions">
+          <button type="button" class="btn btn-primary btn-wide" id="btnAgain">Собрать ещё</button>
+          <div class="final-actions-sub">
+            <button type="button" class="btn btn-soft" id="btnOrder">Заказать</button>
+            <button type="button" class="btn btn-soft" id="btnSave">Сохранить</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="script.js"></script>
+</body>
+</html>
